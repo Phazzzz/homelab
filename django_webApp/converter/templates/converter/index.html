@@ -1,0 +1,412 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>converter</title>
+    <link rel="icon" 
+      type="image/png" 
+      href="{% static 'converter/icon.svg' %}">
+    <link href="{% static 'converter/output.css' %}" rel="stylesheet">
+</head>
+<body>
+    <div>
+        <div class="bg-white shadow-2xl sticky h-14 top-0 z-50 shadow-[#ECECF1] flex justify-between  p-4 items-center  ">
+            <div class="flex space-x-8 font-semibold font-sans text-[14px]">
+                <img class="w-32 sm:mr-3 hover:cursor-pointer" src="{% static 'converter/phaz_loves_pdf_fond_blanc.svg' %}">
+                <p class="hidden xlmd:flex  xlmd:items-center hover:text-[#E5322D] hover:cursor-pointer ">Merge PDF </p>
+                <p class="hidden xlmd:flex  xlmd:items-center hover:text-[#E5322D] hover:cursor-pointer ">Split PDF </p>
+                <p class="hidden xlmd:flex  xlmd:items-center hover:text-[#E5322D] hover:cursor-pointer ">Compress PDF </p>
+                <p class="hidden xlmd:flex  xlmd:items-center hover:text-[#E5322D] hover:cursor-pointer ">Convert PDF <img class="w-3 ml-1.5" src="{% static 'converter/drop.png' %}"></p>
+                <p class="hidden sm:flex  sm:items-center hover:text-[#E5322D] hover:cursor-pointer ">All pdf tools <img class="w-3 ml-1.5" src="{% static 'converter/drop.png' %}"></p>
+            </div>
+        
+            <div class=" flex space-x-6 ">
+                <div class="space-y-2 flex flex-col justify-center mr-8 hover:cursor-pointer">
+                    <div class="w-8 h-0.5 rounded-xl bg-gray-600"></div>
+                    <div class="w-8 h-0.5 rounded-xl bg-gray-600"></div>
+                    <div class="w-8 h-0.5 rounded-xl bg-gray-600"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-[#F5F5FA] min-h-screen" id="main-drop-zone">
+            <div class="mx-3 vvsm:mx-12 xsm:mx-20 xmd:mx-[148px]">
+                <p class="font-bold max-w-[1100px] text-[24px] md:text-[42px] text-center pt-7">Convertisseur de fichier</p>
+                <p class="w-max-[968px]  text-[#47474f] text-center text-[12px] md:text-[22px]">Fonctionne à tout les coups (inshalla), pour tout les documents de type de texte (Pdf, markdown, powerpoint, etc). En prime le site n'est pas bizzare et je te jure que je ne garde aucune donnée.</p>
+            </div>
+            
+            <!-- Overlay de drag and drop pour toute la page -->
+            <div id="drag-overlay" class="fixed inset-0 top-14 bg-[#E5322D] bg-opacity-90 z-40 hidden flex items-center justify-center">
+                <div class="text-center text-white">
+                    <svg class="mx-auto h-20 w-20 mb-4" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                        <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <h2 class="text-3xl font-bold mb-2">Déposez votre fichier ici</h2>
+                    <p class="text-xl">Relâchez pour commencer la conversion</p>
+                </div>
+            </div>
+            
+            <!-- Section de conversion de fichiers -->
+            <div class="py-6 p-2 vvsm:p-12">                         
+                            <!-- Deux carrés rouges pour les formats -->
+                            <div class="mt-6">
+                                <!-- Premier carré rouge : Format d'entrée -->
+                                <div class="bg-[#E5322D] text-white rounded-lg p-6 text-center cursor-pointer hover:bg-[#BD060A] transition-colors" onclick="document.getElementById('file').click()">
+                                    <div id="input-format-display" class="text-2xl font-bold">
+                                        <span class="text-gray-200">Déposer ou sélectionner un fichier</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Formulaire avec input caché et bouton -->
+                                <form id="conversionForm" enctype="multipart/form-data">
+                                    {% csrf_token %}
+                                    <input type="file" 
+                                           id="file" 
+                                           name="file" 
+                                           accept=".md,.txt,.docx,.pdf,.html,.xml,.tex,.odt,.epub,.rtf,.csv,.json,.yaml,.yml,.org,.rst,.wiki,.mediawiki,.twiki,.textile,.opml,.ipynb,.doc,.xls,.xlsx,.ppt,.pptx,.ods,.odp,.djvu,.fb2,.t2t" 
+                                           class="hidden" 
+                                           onchange="handleFileSelect(event)">
+                                    <label for="file" class="hidden"></label>
+                                
+                                <!-- Séparateur visible entre les deux cases -->
+                                <div class="bg-[#F5F5FA]" style="height: 25px;"></div>
+
+                                <!-- Deuxième carré rouge : Format de sortie -->
+                                <div class="bg-[#E5322D] text-white rounded-lg p-6 text-center">
+                                    <label for="output_format" class="block text-lg font-medium text-white mb-4">
+                                        Choisissez le format de sortie
+                                    </label>
+                                    <select id="output_format" name="output_format" class="block w-full mx-auto border-2 border-gray-300 rounded-lg shadow-sm focus:border-[#E5322D] focus:ring-[#E5322D] py-3 px-4 text-center text-lg text-black" disabled>
+                                        <option value="">Sélectionnez d'abord un fichier</option>
+                                    </select>
+                                    <p class="mt-2 text-sm text-gray-200" id="output-format-hint">
+                                        Les options apparaîtront après la sélection du fichier
+                                    </p>
+                                </div>
+                                
+
+                            </div>
+                            
+                            <!-- Séparateur -->
+                            <div class="bg-[#F5F5FA]" style="height: 25px;"></div>
+
+                            <!-- Bouton de conversion -->
+                            <div class="text-center mt-6">
+                                <button type="submit" id="convertBtn" class="bg-[#E5322D] hover:bg-[#BD060A] text-white font-bold text-xl rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed" style="padding: 12px 40px;" {% if not pandoc_working %}disabled{% endif %}>
+                                    <span id="convertText">
+                                            Convertir le fichier
+                                    </span>
+                                    <span id="loadingText" class="hidden">Conversion en cours...</span>
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <!-- Zone de résultat -->
+                        <div id="result" class="mt-6 hidden">
+                            <div id="successResult" class="hidden bg-green-50 border border-green-200 rounded-md p-4">
+                                <div class="flex">
+                                    <div class="flex-shrink-0">
+                                        <svg class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                        </svg>
+                                    </div>
+                                    <div class="ml-3">
+                                        <p class="text-sm font-medium text-green-800">
+                                            Conversion réussie ! Votre fichier a été téléchargé.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="errorResult" class="hidden bg-red-50 border border-red-200 rounded-md p-4">
+                                <div class="flex">
+                                    <div class="flex-shrink-0">
+                                        <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                                        </svg>
+                                    </div>
+                                    <div class="ml-3">
+                                        <p class="text-sm font-medium text-red-800" id="errorMessage">
+                                            Une erreur s'est produite lors de la conversion.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const form = document.getElementById('conversionForm');
+                const fileInput = document.getElementById('file');
+                const outputFormatSelect = document.getElementById('output_format');
+                const convertBtn = document.getElementById('convertBtn');
+                const convertText = document.getElementById('convertText');
+                const loadingText = document.getElementById('loadingText');
+                const result = document.getElementById('result');
+                const successResult = document.getElementById('successResult');
+                const errorResult = document.getElementById('errorResult');
+                const errorMessage = document.getElementById('errorMessage');
+                const outputFormatHint = document.getElementById('output-format-hint');
+                const inputFormatDisplay = document.getElementById('input-format-display');
+                
+                // Fonction handleFileSelect pour l'input
+                function handleFileSelect(event) {
+                    const file = event.target.files[0];
+                    if (file) {
+                        const extension = getFileExtension(file.name);
+                        updateOutputFormats(extension, file);
+                    } else {
+                        // Réinitialiser si aucun fichier
+                        outputFormatSelect.innerHTML = '<option value="">Sélectionnez d\'abord un fichier</option>';
+                        outputFormatSelect.disabled = true;
+                        convertBtn.disabled = true;
+                        inputFormatDisplay.innerHTML = '<span class="text-gray-200">Déposer ou sélectionner un fichier</span>';
+                    }
+                }
+                
+                // Faire la fonction globale pour l'input
+                window.handleFileSelect = handleFileSelect;
+                
+                // Fonction pour détecter l'extension du fichier
+                function getFileExtension(filename) {
+                    return filename.split('.').pop().toLowerCase();
+                }
+                
+                // Fonction pour mettre à jour les formats de sortie
+                async function updateOutputFormats(inputFormat, file) {
+                    try {
+                        const response = await fetch(`/api/output-formats/?input_format=${inputFormat}`);
+                        const data = await response.json();
+                        
+                        if (response.ok) {
+                            // Vider le select
+                            outputFormatSelect.innerHTML = '';
+                            
+                            // Ajouter les nouvelles options
+                            Object.entries(data.output_formats).forEach(([key, value]) => {
+                                const option = document.createElement('option');
+                                option.value = key;
+                                option.textContent = value;
+                                outputFormatSelect.appendChild(option);
+                            });
+                            
+                            // Activer le select et le bouton
+                            outputFormatSelect.disabled = false;
+                            convertBtn.disabled = false;
+                            
+                            // Mettre à jour les carrés rouges
+                            inputFormatDisplay.innerHTML = `<span class="text-white">${file.name}</span>`;
+                            
+                            // Mettre à jour le texte d'aide
+                            const formatCount = Object.keys(data.output_formats).length;
+                            outputFormatHint.textContent = `${formatCount} format(s) de sortie disponible(s)`;
+                            
+                        } else {
+                            throw new Error(data.error || 'Format non supporté');
+                        }
+                    } catch (error) {
+                        console.error('Erreur lors de la récupération des formats:', error);
+                        
+                        // Désactiver les contrôles
+                        outputFormatSelect.innerHTML = '<option value="">Format non supporté</option>';
+                        outputFormatSelect.disabled = true;
+                        convertBtn.disabled = true;
+                        
+                        // Mettre à jour les carrés rouges
+                        inputFormatDisplay.innerHTML = `<span class="text-gray-200">${file ? file.name + ' - Non supporté' : inputFormat.toUpperCase() + ' - Non supporté'}</span>`;
+                        
+                        // Mettre à jour le texte d'aide
+                        outputFormatHint.textContent = 'Veuillez sélectionner un fichier avec un format supporté';
+                    }
+                }
+                
+                // Gestionnaire de changement de fichier
+                fileInput.addEventListener('change', function(e) {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const extension = getFileExtension(file.name);
+                        updateOutputFormats(extension, file);
+                    } else {
+                        // Réinitialiser si aucun fichier
+                        outputFormatSelect.innerHTML = '<option value="">Sélectionnez d\'abord un fichier</option>';
+                        outputFormatSelect.disabled = true;
+                        convertBtn.disabled = true;
+                        inputFormatDisplay.innerHTML = '<span class="text-gray-200">Déposer ou sélectionner un fichier</span>';
+                    }
+                });
+                
+                form.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    
+                    if (!fileInput.files[0]) {
+                        alert('Veuillez sélectionner un fichier');
+                        return;
+                    }
+                    
+                    if (!outputFormatSelect.value) {
+                        alert('Veuillez sélectionner un format de sortie');
+                        return;
+                    }
+                    
+                    // Afficher l'état de chargement
+                    convertBtn.disabled = true;
+                    convertText.classList.add('hidden');
+                    loadingText.classList.remove('hidden');
+                    result.classList.add('hidden');
+                    
+                    const formData = new FormData(form);
+                    
+                    try {
+                        const response = await fetch('/convert/', {
+                            method: 'POST',
+                            body: formData,
+                            headers: {
+                                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            // Télécharger le fichier
+                            const blob = await response.blob();
+                            const url = window.URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = getDownloadFilename(response);
+                            document.body.appendChild(a);
+                            a.click();
+                            window.URL.revokeObjectURL(url);
+                            document.body.removeChild(a);
+                            
+                            // Afficher le succès
+                            result.classList.remove('hidden');
+                            successResult.classList.remove('hidden');
+                            errorResult.classList.add('hidden');
+                        } else {
+                            const errorData = await response.json();
+                            throw new Error(errorData.error || 'Erreur de conversion');
+                        }
+                    } catch (error) {
+                        console.error('Erreur:', error);
+                        errorMessage.textContent = error.message;
+                        result.classList.remove('hidden');
+                        errorResult.classList.remove('hidden');
+                        successResult.classList.add('hidden');
+                    } finally {
+                        // Restaurer l'état normal
+                        convertBtn.disabled = fileInput.files.length === 0 || !outputFormatSelect.value;
+                        convertText.classList.remove('hidden');
+                        loadingText.classList.add('hidden');
+                    }
+                });
+                
+                function getDownloadFilename(response) {
+                    const disposition = response.headers.get('Content-Disposition');
+                    if (disposition && disposition.includes('filename=')) {
+                        return disposition.split('filename=')[1].replace(/"/g, '');
+                    }
+                    return 'converted_file';
+                }
+                
+                // Drag & Drop functionality - sur toute la page
+                const mainDropZone = document.getElementById('main-drop-zone');
+                const traditionalDropZone = document.getElementById('traditional-drop-zone');
+                const dragOverlay = document.getElementById('drag-overlay');
+                
+                // Empêcher le comportement par défaut sur toute la page
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                    document.addEventListener(eventName, preventDefaults, false);
+                    mainDropZone.addEventListener(eventName, preventDefaults, false);
+                });
+                
+                function preventDefaults(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+                
+                // Gérer l'entrée du drag sur la page principale
+                ['dragenter', 'dragover'].forEach(eventName => {
+                    mainDropZone.addEventListener(eventName, function(e) {
+                        // Vérifier que ce n'est pas un drag interne (ex: sélection de texte)
+                        if (e.dataTransfer.types.includes('Files')) {
+                            highlightPage(e);
+                        }
+                    }, false);
+                });
+                
+                // Gérer la sortie du drag
+                ['dragleave'].forEach(eventName => {
+                    mainDropZone.addEventListener(eventName, function(e) {
+                        // Vérifier si on quitte vraiment la zone (pas juste un enfant)
+                        if (!mainDropZone.contains(e.relatedTarget)) {
+                            unhighlightPage(e);
+                        }
+                    }, false);
+                });
+                
+                // Gérer le drop sur toute la page
+                mainDropZone.addEventListener('drop', function(e) {
+                    unhighlightPage(e);
+                    handleMainDrop(e);
+                }, false);
+                
+                // Gérer aussi le drag sur la zone traditionnelle
+                ['dragenter', 'dragover'].forEach(eventName => {
+                    traditionalDropZone.addEventListener(eventName, highlightTraditional, false);
+                });
+                
+                ['dragleave', 'drop'].forEach(eventName => {
+                    traditionalDropZone.addEventListener(eventName, unhighlightTraditional, false);
+                });
+                
+                function highlightPage(e) {
+                    dragOverlay.classList.remove('hidden');
+                    dragOverlay.classList.add('flex');
+                }
+                
+                function unhighlightPage(e) {
+                    dragOverlay.classList.add('hidden');
+                    dragOverlay.classList.remove('flex');
+                }
+                
+                function highlightTraditional(e) {
+                    traditionalDropZone.classList.add('border-[#E5322D]', 'bg-red-50');
+                }
+                
+                function unhighlightTraditional(e) {
+                    traditionalDropZone.classList.remove('border-[#E5322D]', 'bg-red-50');
+                }
+                
+                function handleMainDrop(e) {
+                    const dt = e.dataTransfer;
+                    const files = dt.files;
+                    
+                    if (files.length > 0) {
+                        fileInput.files = files;
+                        // Déclencher l'événement change manuellement
+                        const event = new Event('change', { bubbles: true });
+                        fileInput.dispatchEvent(event);
+                        
+                        // Scroll vers le formulaire pour voir le résultat
+                        document.getElementById('conversionForm').scrollIntoView({ 
+                            behavior: 'smooth',
+                            block: 'center'
+                        });
+                    }
+                }
+                
+                // Drag & Drop sur la zone traditionnelle (garde l'ancien comportement)
+                traditionalDropZone.addEventListener('drop', function(e) {
+                    handleMainDrop(e); // Même logique
+                }, false);
+            });
+            </script>
+        </div>
+    </div>
+</body>
+</html>
+
